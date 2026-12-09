@@ -21,3 +21,39 @@ jobs:
     uses: deer-flow/deer-flow-devops/.github/workflows/extension-reusable-ci.yml@94c59fa82e30e04e1ba07de7cf9cf95938fb1689
     with:
       host_ref: main
+
+  browser-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      EXTENSION_TEST_ROOT: ${{ github.workspace }}/extension
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: extension
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: bytedance/deer-flow
+          ref: 190f2d912265d1595369d2ed2f0c2b8cb3ff035a
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install frontend dependencies and Chromium
+        working-directory: host/frontend
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Install and test Office preview modules
+        working-directory: extension
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test tests/*.test.mjs
+      - name: Run extension browser tests against the host frontend
+        working-directory: host/frontend
+        run: |
+          cp -R "$EXTENSION_TEST_ROOT/tests/browser" tests/e2e/migrated-extension
+          pnpm exec playwright test tests/e2e/migrated-extension --project=chromium

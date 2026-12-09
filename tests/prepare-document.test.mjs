@@ -6,7 +6,7 @@ import { prepareDocument } from "../ui/prepare-document.js";
 import { LIMITS, preflightZip } from "../ui/resource-limits.js";
 
 const fixtures = new URL(
-  "../../../frontend/tests/e2e/fixtures/office-preview/",
+  "./browser/fixtures/",
   import.meta.url,
 );
 async function source(name) {
